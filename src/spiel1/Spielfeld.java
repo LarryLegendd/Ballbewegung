@@ -60,7 +60,7 @@ public class Spielfeld extends JPanel implements MouseListener, MouseMotionListe
 	});
 
 	private PointingJoint pointingJoint = new PointingJoint(new Joint[]{},20,new Vector2(0,0));
-	private final Player player = new Player(new Transform(new Vector2(1000,250),0, new Vector2(40,30)), 10, 10,new Joint[]{new Joint(new Joint[] {new Joint(new Joint[] {	new Joint(new Joint[] {},18,new Vector2(-13,0)),	new Joint(new Joint[] {},18,new Vector2(13,0))	},18),	pointingJoint,	new Joint(new Joint[] {},18,new Vector2(13,0))	},6)});
+	private final Player player = new Player(new Transform(new Vector2(1000,250),0, new Vector2(0,0)), 10, 10,new Joint[]{new Joint(new Joint[] {new Joint(new Joint[] {	new Joint(new Joint[] {},18,new Vector2(-13,0)),	new Joint(new Joint[] {},18,new Vector2(13,0))	},18),	pointingJoint,	new Joint(new Joint[] {},18,new Vector2(13,0))	},6)});
 	private boolean drawPlayer;
 
 	private RoundJoint kopfJoint = new RoundJoint(10);
@@ -472,9 +472,52 @@ public class Spielfeld extends JPanel implements MouseListener, MouseMotionListe
 			cursorPlayer();
 			spielerMausZeiger.moveJoint(new Transform(mausPos),2);
         }
+		if (currentScreen.equals("arena")) arenaDoOnTick();
 
         repaint(); // ruft die paintComponent Methode auf, um das Spielfeld neu zu zeichnen
     }
+	private void arenaDoOnTick(){
+		player.moveGameObject( timeMultiplyer);
+
+		if(player.getPosition().x()<0){
+			player.setPosition(new Vector2(0,player.getPosition().y()));
+			player.getTransform().speed = new Vector2(-player.getSpeed().x(),player.getSpeed().y());
+		}
+		if(player.getPosition().x()<screenWidth){
+			player.setPosition(new Vector2(screenWidth,player.getPosition().y()));
+			player.getTransform().speed = new Vector2(-player.getSpeed().x(),player.getSpeed().y());
+		}
+		if(player.getPosition().y()<0){
+			player.setPosition(new Vector2(player.getPosition().x(),0));
+			player.getTransform().speed = new Vector2(player.getSpeed().x(),-player.getSpeed().y());
+		}
+	}
+
+	private void arenaPaint(Graphics2D g2d){ //Spieler und alles wird nicht angezeigt die mausabfragen müsssen acugh noch aktualisiert werden TODO
+		if (isTimeSlowed()) {
+			double zoomFactor = 1.125-getTimeMultiplyer()/8;//Berechnung für die Menge vom zoom
+			g2d.translate(screenWidth / 2, screenHeight / 2);//mittelpunkt von g2d versetzen, sodass zoom in der mitte ist
+			g2d.scale(zoomFactor, zoomFactor);//zoom
+			g2d.translate(-screenWidth / 2, -screenHeight / 2);//g2d zurückpositionieren
+		}
+		//Player
+		if(drawPlayer)player.paintMe(g2d);
+
+		//Weapons
+		if(leftWeapon != null)leftWeapon.paintMe(g2d);
+		else System.err.println("leftweapon ist null");
+		if(leftWeapon.getHitbox() != null) leftWeapon.getHitbox().paintMe(g2d);
+		if(rightWeapon != null) {rightWeapon.paintMe(g2d);
+			if(rightWeapon.getHitbox() != null) rightWeapon.getHitbox().paintMe(g2d);
+		}
+		else System.err.println("rightweapon ist null");
+
+		for(int i = 0; i<2;i++) {
+			currentArea[i].paintMe(g2d);
+		}
+		System.out.println("Arena Paint "+player.getPosition());
+		drawSlowVignette(g2d,(int) screenWidth,(int) screenHeight,isTimeSlowed());
+	}
 
 	@Override
 	public void shake() {
@@ -621,6 +664,7 @@ public class Spielfeld extends JPanel implements MouseListener, MouseMotionListe
 
 			g2d.drawString(erklaerstring,(int) screenWidth/8, (int) screenHeight/10*9);
         }
+		if(currentScreen.equals("arena"))arenaPaint(g2d);
 		paintCursor(g2d);
 		g2d.dispose();//das es sauber zurückgesetzt wird und das normal g von java unverändert bleibt
     }
